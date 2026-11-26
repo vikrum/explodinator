@@ -93,7 +93,7 @@ ml/trellis/          TRELLIS.2 server, setup.sh, patches for trellis-mac, bench 
 ml/parts/            Parts server: SAM 2.1, PartField, SAMesh, postprocess, stub generator
 ml/p3sam/            Hunyuan3D-Part P3-SAM ported to MPS (pure-PyTorch spconv shim) + tests  → ml/p3sam/NOTICE
 ml/isolate-swift/    `fgmask` Swift CLI (Apple Vision foreground masks, normalize, cutout)
-scripts/dev.sh       Starts the whole stack
+scripts/             dev.sh (starts the whole stack), fetch-weights.sh (downloads model weights)
 spike/               Milestone 0 write-ups: RESULTS.md, trellis_bench.md, p3sam_notes.md, parts_notes.md
 data/                Runtime data, gitignored: explodinator.db, jobs/, library/, logs/
 ```
@@ -126,18 +126,39 @@ cp .env.example .env                  # then set EXPLODINATOR_PROVIDER_ANTHROPIC
 
 # 6. Web app
 npm --prefix web install
+
+# 7. Model weights (about 20 GB; optional, see below)
+./scripts/fetch-weights.sh
 ```
 
-Model weights download into the Hugging Face cache, or `ml/p3sam/weights/`, the first time each server needs them:
+### Model weights
 
-| Model | Source | Size |
-| --- | --- | --- |
-| TRELLIS.2-4B, DINOv3 ViT-L, RMBG-2.0 | `microsoft/TRELLIS.2-4B`, `facebook/dinov3-vitl16-pretrain-lvd1689m`, `briaai/RMBG-2.0` | about 17 GB |
-| SAM 2.1 large | `facebook/sam2.1-hiera-large` | about 0.9 GB |
-| P3-SAM | `tencent/Hunyuan3D-Part` → `p3sam/p3sam.safetensors` | about 0.45 GB |
-| PartField (only when `segment method=partfield`) | `mikaelaangel/partfield-ckpt` | small |
+The servers download any missing weights the first time they need them. Without step 7, the first run stalls for a long time
+while about 18 GB downloads inside the mesh step. `scripts/fetch-weights.sh` downloads everything up front instead, and stops
+early with a clear message if you're not logged in to Hugging Face or haven't been given access to a gated model. Files already
+downloaded are skipped, so it's quick to re-run and safe to run after clearing the cache to free disk space.
 
-The first start therefore takes a while. Each later TRELLIS start takes about 65 s to load the pipeline.
+```sh
+./scripts/fetch-weights.sh              # trellis + parts + p3sam (what the default pipeline uses)
+./scripts/fetch-weights.sh trellis      # one or more groups: trellis | parts | p3sam | partfield
+./scripts/fetch-weights.sh all          # everything, including PartField
+```
+
+| Group | Models | Stored in | Size |
+| --- | --- | --- | --- |
+| `trellis` | `microsoft/TRELLIS.2-4B`, the sparse-structure decoder from `microsoft/TRELLIS-image-large`, `facebook/dinov3-vitl16-pretrain-lvd1689m` (gated), `briaai/RMBG-2.0` (gated) | Hugging Face cache | about 18 GB |
+| `parts` | `facebook/sam2.1-hiera-large` | Hugging Face cache | about 0.9 GB |
+| `p3sam` | `tencent/Hunyuan3D-Part` → `p3sam/p3sam.safetensors` | `ml/p3sam/weights/` | about 0.45 GB |
+| `partfield` | `mikaelaangel/partfield-ckpt` (only for `EXPLODINATOR_SEGMENT_METHOD=partfield`) | Hugging Face cache | about 1.2 GB |
+
+The script fetches only the files the servers load, so it skips RMBG's ONNX exports and SAM's duplicate `.pt` checkpoint.
+The Hugging Face cache is `~/.cache/huggingface/hub` unless `HF_HOME` or `HF_HUB_CACHE` is set.
+
+**Freeing disk space:** recent `huggingface_hub` versions keep the files in one shared `hub/blobs/` folder, so deleting a single model's
+folder frees almost nothing. Use `uvx --from huggingface_hub hf cache scan` and `hf cache rm`, or delete the whole `hub/`
+folder, and keep `~/.cache/huggingface/token` so you stay logged in. Then re-run `./scripts/fetch-weights.sh`.
+
+Every TRELLIS server start takes about 65 s to load the pipeline, even with the weights already downloaded.
 
 ## Running
 
