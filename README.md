@@ -3,6 +3,9 @@
 Upload a photo of an object and get an interactive 3D exploded view of it. Everything runs on your Mac, apart
 from two small Claude API calls that name the object and its parts.
 
+<img width="1847" height="1162" alt="Screenshot 2026-11-26 at 10 30 54" src="https://github.com/user-attachments/assets/b55ccab6-fb43-4282-82ba-8f4caa7f7fcb" />
+
+
 1. **Upload** a photo, for example a pair of glasses on a desk.
 2. **Isolate:** the app cuts the object out automatically. Click to correct the cut-out if needed.
 3. **Identify:** Claude suggests what the object is. Photos of people and animals are politely refused.
