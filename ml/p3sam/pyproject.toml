@@ -1,0 +1,25 @@
+[project]
+name = "p3sam-mac"
+version = "0.1.0"
+description = "Tencent Hunyuan3D-Part P3-SAM ported to Apple Silicon (MPS/CPU) with a pure-PyTorch spconv shim"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch==2.15.0",
+    "numpy",
+    "scipy",
+    "trimesh",
+    "scikit-learn",
+    "fpsample",
+    "numba",
+    "addict",
+    "huggingface_hub",
+    "safetensors",
+    "packaging",
+    "tqdm",
+    "pytest",
+    "matplotlib>=3.11.2",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"

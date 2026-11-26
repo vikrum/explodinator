@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.env
+.env*.local
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+/data/
+ml/**/deps/
+ml/**/weights/
+ml/**/outputs/
+spike/out/
+.DS_Store
+
+# test photos carry EXIF GPS; keep local
+spike/photos/
